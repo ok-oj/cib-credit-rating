@@ -19,3 +19,6 @@ data/raw/*
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Throwaway environment for building the PDF report
+.venv-docs/

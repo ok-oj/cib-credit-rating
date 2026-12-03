@@ -4,8 +4,8 @@ Numbers are read from reports/results_*.json and reports/importance.txt rather
 than typed into prose, so the document cannot drift from what the code measured.
 
     uv run python reports/build_report.py
-    "$PY" ~/.hermes/skills/productivity/pdf/scripts/pdf_create.py \
-        reports/report_spec.json -o reports/cib-credit-rating.pdf
+    .venv-docs/bin/python reports/render_pdf.py reports/report_spec.json \
+        -o reports/cib-credit-rating.pdf
 """
 
 from __future__ import annotations

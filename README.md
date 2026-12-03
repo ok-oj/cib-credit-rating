@@ -129,11 +129,17 @@ guards the failure mode that silently inflates every other number.
 
 ## Rebuilding the report
 
+The renderer needs `reportlab`, `pdfplumber` and `pypdfium2`. They are not
+runtime dependencies, so they live in a throwaway environment:
+
 ```bash
-PY=$(hermes pm environment documents --extra documents --extra documents-pdf)
-uv run python reports/build_report.py
-"$PY" reports/render_pdf.py reports/report_spec.json -o reports/cib-credit-rating.pdf
-"$PY" reports/check_layout.py reports/cib-credit-rating.pdf   # no overflow off the page
+python -m venv .venv-docs
+.venv-docs/bin/pip install reportlab pdfplumber pypdfium2
+
+uv run python reports/build_report.py                    # composes the spec from result JSON
+.venv-docs/bin/python reports/render_pdf.py reports/report_spec.json \
+    -o reports/cib-credit-rating.pdf
+.venv-docs/bin/python reports/check_layout.py reports/cib-credit-rating.pdf  # asserts no overflow
 ```
 
 The report reads its numbers from `reports/results_*.json` rather than
