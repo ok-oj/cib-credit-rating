@@ -1,0 +1,18 @@
+holdout permutation importance (AUC drop when shuffled):
+  Long-term Debt / Capital         +0.0736 +/-0.0049
+  Sector                           +0.0557 +/-0.0036
+  Current Ratio                    +0.0465 +/-0.0028
+  Pre-Tax Profit Margin            +0.0381 +/-0.0037
+  EBITDA Margin                    +0.0296 +/-0.0009
+  ROI - Return On Investment       +0.0278 +/-0.0017
+  Gross Margin                     +0.0221 +/-0.0020
+  Asset Turnover                   +0.0153 +/-0.0013
+  Net Profit Margin                +0.0148 +/-0.0020
+  ROA - Return On Assets           +0.0081 +/-0.0013
+  Return On Tangible Equity        +0.0075 +/-0.0014
+  Debt/Equity Ratio                +0.0070 +/-0.0009
+  ROE - Return On Equity           +0.0042 +/-0.0006
+  Operating Margin                 +0.0040 +/-0.0009
+  Operating Cash Flow Per Share    +0.0025 +/-0.0012
+  Free Cash Flow Per Share         +0.0013 +/-0.0006
+  EBIT Margin                      +0.0008 +/-0.0002

@@ -1,0 +1,62 @@
+[project]
+name = "cib-credit-rating"
+version = "0.1.0"
+description = "Corporate obligor grading from financial ratios: a CIB credit-risk baseline"
+readme = "README.md"
+authors = [
+    { name = "owen jr.", email = "owentsebe@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "rich>=15.0.0",
+    "scikit-learn>=1.9.1",
+]
+
+[project.scripts]
+cib-credit-rating = "cib_credit_rating:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: exercises the real dataset"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Report generators hold long prose strings; wrapping them at 88 columns would
+# mangle the sentences that end up in the PDF.
+"reports/*.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+# Neither scikit-learn nor pandas/matplotlib ship a py.typed marker, so these
+# imports are untyped by construction, not by defect in this code.
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*", "pandas", "matplotlib", "matplotlib.*"]
+ignore_missing_imports = true

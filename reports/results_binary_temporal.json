@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "rows": 7800,
+    "companies": 678,
+    "agencies": [
+      "DBRS",
+      "Egan-Jones Ratings Company",
+      "Fitch Ratings",
+      "HR Ratings de Mexico S.A. de C.V.",
+      "Japan Credit Rating Agency,Ltd.",
+      "Moody's Investors Service",
+      "Standard & Poor's Ratings Services"
+    ],
+    "dropped_duplicates": 5,
+    "date_min": "2010-04-06",
+    "date_max": "2016-12-27",
+    "investment_grade_share": 0.6533,
+    "task": "binary",
+    "protocol": "temporal",
+    "cutoff_year": 2015
+  },
+  "split": {
+    "n_train": 4764,
+    "n_test": 3036,
+    "train_firms": 590,
+    "test_firms": 584,
+    "test_firm_seen_share": 0.9124,
+    "test_row_seen_share": 0.9124
+  },
+  "models": {
+    "logistic": {
+      "metrics": {
+        "auc": 0.8052390630064519,
+        "pr_auc": 0.8481886462168189,
+        "brier": 0.17046741106966207,
+        "f1": 0.8316498316498316,
+        "precision": 0.7848388561053109,
+        "recall": 0.8843989769820972,
+        "n": 3036,
+        "positives": 1955
+      }
+    },
+    "gbm": {
+      "metrics": {
+        "auc": 0.8844690078098568,
+        "pr_auc": 0.9277828606806344,
+        "brier": 0.13901421486590693,
+        "f1": 0.8561278863232682,
+        "precision": 0.8494461228600202,
+        "recall": 0.8629156010230179,
+        "n": 3036,
+        "positives": 1955
+      }
+    }
+  }
+}

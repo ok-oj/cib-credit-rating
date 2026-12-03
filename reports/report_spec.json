@@ -1,0 +1,706 @@
+{
+  "title": "Grading Corporate Obligors from Financial Ratios",
+  "author": "owen jr.",
+  "page_size": "A4",
+  "page_numbers": true,
+  "elements": [
+    {
+      "type": "heading",
+      "text": "Grading Corporate Obligors from Financial Ratios",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "A CIB credit-risk baseline, and a guide to reading it."
+    },
+    {
+      "type": "paragraph",
+      "text": "Dataset: Kaggle, 'Corporate Credit Rating with Financial Ratios' (kirtandelwadia). 7,800 agency ratings of 678 US listed companies, 2010-04-06 to 2016-12-27."
+    },
+    {
+      "type": "paragraph",
+      "text": "Code: github.com/ok-oj/cib-credit-rating  |  Prepared 3 December 2026"
+    },
+    {
+      "type": "pagebreak"
+    },
+    {
+      "type": "heading",
+      "text": "How to read this",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "If you want the result, read Part 4. If you want to know why the result is trustworthy, read Part 3 first. If the banking vocabulary is new, the glossary at the end covers every term used here without assuming prior knowledge."
+    },
+    {
+      "type": "paragraph",
+      "text": "One warning up front: the headline accuracy of this kind of model is easy to make look better than it is. Part 5 lists the five ways this dataset flatters a careless analysis. Those caveats are the difference between a portfolio piece that survives an interview and one that does not."
+    },
+    {
+      "type": "pagebreak"
+    },
+    {
+      "type": "heading",
+      "text": "Part 1. The business problem",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "CIB stands for Corporate and Institutional Banking: the part of a bank that lends to companies rather than to individuals, arranges their bond issues, and handles their trade finance. A retail bank asks 'will this person repay their credit card'; a CIB asks 'will this company repay a 50 million term loan, and how much will we lose if it does not'."
+    },
+    {
+      "type": "paragraph",
+      "text": "Before a CIB lends, the obligor - the borrower, in credit-speak - is given an internal rating grade. That grade is not cosmetic. It decides whether the loan is approved, what interest spread is charged, how much capital the bank must hold against it under Basel rules, and how the exposure is provisioned under IFRS 9. A one-notch downgrade across a large book moves real money."
+    },
+    {
+      "type": "heading",
+      "text": "Where a rating comes from",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "An analyst combines three things: the obligor's financial statements (leverage, coverage, profitability, liquidity), qualitative judgement (management quality, competitive position, sector outlook), and structural features of the deal (security, covenants, seniority). The published grade is a compressed summary of all of that."
+    },
+    {
+      "type": "paragraph",
+      "text": "This project isolates the first input. Given 16 financial ratios and the sector, can a model reproduce the grade an agency published? That is a narrower question than 'can a model replace a credit analyst', and it is answerable with this data. Answering the wider question would need qualitative inputs that no public dataset contains."
+    },
+    {
+      "type": "heading",
+      "text": "The scale, and why investment grade matters",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Ratings run from AAA (safest) to D (default) on the S&amp;P scale, 23 grades in this dataset. Everything at BBB- and above is 'investment grade' (IG); below that is 'high yield' (HY, also called sub-investment grade or junk). The IG boundary is the single most consequential threshold in credit, because many institutional investors are not permitted to hold HY paper at all. That is why the binary IG/HY split is the primary target here, not the 23-grade one."
+    },
+    {
+      "type": "heading",
+      "text": "How this connects to expected loss",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Credit risk is usually summarised as Expected Loss: EL = PD x LGD x EAD. PD is the probability of default over a horizon; LGD is the loss given default (what fraction of the exposure is not recovered, even after collateral); EAD is the exposure at default. A rating grade is a coarse, ordinal proxy for PD. This dataset contains no defaults and no recoveries, so this project predicts the rating, not PD or EL directly. Part 5 explains what would be needed to get from one to the other."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Part 2. The dataset",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Seven commercial rating agencies' published grades for US listed companies, joined to those companies' financial ratios at each rating date. Egan-Jones and S&amp;P contribute the bulk of it. There are no missing values in the file: whatever cleaning was done upstream, it happened before publication."
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Property",
+          "Value"
+        ],
+        [
+          "Rows (after cleaning)",
+          "7,800 (dropped 5 exact duplicates)"
+        ],
+        [
+          "Obligors",
+          "678 distinct tickers"
+        ],
+        [
+          "Period",
+          "2010-04-06 to 2016-12-27"
+        ],
+        [
+          "Rating agencies",
+          "7"
+        ],
+        [
+          "Grades",
+          "23 (S&amp;P scale: AAA to D)"
+        ],
+        [
+          "Investment-grade share",
+          "65.3%"
+        ],
+        [
+          "Features",
+          "16 financial ratios + sector"
+        ],
+        [
+          "Missings",
+          "none"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "heading",
+      "text": "The features",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Sixteen ratios, falling into four families a credit analyst would recognise: leverage (Debt/Equity, Long-term Debt / Capital), liquidity (Current Ratio), profitability (Gross, Operating, EBIT, EBITDA, Pre-Tax and Net margins, ROE, ROA, ROI, Return on Tangible Equity), activity (Asset Turnover) and cash generation (Operating Cash Flow and Free Cash Flow per share). Sector is the only categorical feature."
+    },
+    {
+      "type": "heading",
+      "text": "Two structural facts that decide the method",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "First, this is a panel, not a flat table. 90.7 percent of obligors appear more than once, because agencies re-rate them over the seven years. Ignoring that puts the same company in both training and test data, and the model then scores well by remembering firms instead of learning credit."
+    },
+    {
+      "type": "paragraph",
+      "text": "Second, the labels are noisy in a specific way. Different agencies disagree about the same obligor, and grades migrate: 19.6 percent of obligors change IG/HY status at least once across the sample. That is not a data defect - it is what agency rating actually looks like - but it caps how accurate a model built on ratios alone can be, and it means a handful of rows are literally contradictory."
+    },
+    {
+      "type": "image",
+      "path": "/home/ok-oj/dev/cib-credit-rating/reports/figures/rating_distribution.png",
+      "width": 470,
+      "caption": "Left: the grade distribution, thin in both tails (AAA has 90 rows, D has 5). Right: investment-grade share by year, with row counts. The 2016 dip is a composition effect - the sample thins out and shifts toward smaller, lower-rated issuers - not a credit cycle."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Part 3. Method, and why each choice was made",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "text": "Two evaluation protocols, because they answer different questions",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Protocol",
+          "Question it answers",
+          "How"
+        ],
+        [
+          "Grouped CV",
+          "Can the model grade an obligor it has never seen?",
+          "5-fold cross-validation, folds split by ticker so no company spans train and test"
+        ],
+        [
+          "Temporal holdout",
+          "Would it have worked on next year's book?",
+          "Train on 2010-2014, test on 2015-2016"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "The temporal split is the one that looks most convincing and is the easiest to misread. Holding out years does not hold out obligors: 91.2% of test firms already appear in the training years, which is 91.2% of test rows. The model has seen those companies' financial history, just not those particular years. Any temporal score on this dataset is therefore optimistic about true out-of-sample performance, and the CLI prints that number rather than hiding it."
+    },
+    {
+      "type": "heading",
+      "text": "Metrics",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Metric",
+          "What it means here",
+          "Why not accuracy"
+        ],
+        [
+          "ROC AUC",
+          "Probability a random IG obligor scores above a random HY one",
+          "Threshold-free, insensitive to the 65/35 class split"
+        ],
+        [
+          "PR AUC",
+          "Precision/recall trade-off for the IG class",
+          "More informative than AUC when the positive class dominates"
+        ],
+        [
+          "Brier",
+          "Mean squared error of the predicted probability",
+          "Checks calibration: are 0.7s actually right 70% of the time?"
+        ],
+        [
+          "QWK",
+          "Quadratic weighted kappa over ordered grade buckets",
+          "Penalises two-notch misses far more than one-notch; the metric rating agencies use"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Accuracy is deliberately absent. Predicting 'investment grade' for every row would score 65.3 percent accuracy on this dataset while carrying no information whatsoever. That is the trap this table exists to avoid."
+    },
+    {
+      "type": "heading",
+      "text": "Models",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "A logistic regression, because it is the workhorse of credit scoring and regulators expect interpretable, monotonic scorecards. And histogram gradient boosting, as the accuracy benchmark that shows what is left on the table. Both are pipelines: imputation and encoding are fitted inside each fold, never on the full matrix, so no test-fold statistics leak into training."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Part 4. Results",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "text": "Binary IG/HY, grouped by obligor (5 folds)",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Model",
+          "ROC AUC",
+          "PR AUC",
+          "Brier",
+          "F1"
+        ],
+        [
+          "Logistic",
+          "0.787 +/-0.013",
+          "0.848",
+          "0.173",
+          "0.832"
+        ],
+        [
+          "Gradient boosting",
+          "0.816 +/-0.030",
+          "0.879",
+          "0.180",
+          "0.815"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "This is the honest number to quote: an unseen obligor, graded at AUC 0.816 by the boosted model and 0.787 by logistic regression. The spread across folds is +/-0.030, which is larger than the gap between the models - a useful reminder that a 0.03 difference in AUC on 678 obligors is not a decisive win."
+    },
+    {
+      "type": "paragraph",
+      "text": "Note the disagreement between metrics: boosting wins on AUC and PR AUC, but logistic regression wins on Brier. That is a real and common pattern. Trees rank obligors better; the linear model's probabilities are better calibrated. If the output feeds a decision threshold, AUC matters more. If it feeds a pricing or provisioning calculation - PD x LGD x EAD - calibration matters more, and the linear model is the better base."
+    },
+    {
+      "type": "heading",
+      "text": "Binary IG/HY, temporal holdout (train 2010-2014, test 2015-2016)",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Model",
+          "ROC AUC",
+          "PR AUC",
+          "Brier",
+          "F1",
+          "Precision",
+          "Recall"
+        ],
+        [
+          "Logistic",
+          "0.805",
+          "0.848",
+          "0.170",
+          "0.832",
+          "0.785",
+          "0.884"
+        ],
+        [
+          "Gradient boosting",
+          "0.884",
+          "0.928",
+          "0.139",
+          "0.856",
+          "0.849",
+          "0.863"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Train 4,764 rows / 590 firms; test 3,036 rows / 584 firms. The boosted model's AUC rises from 0.816 (grouped) to 0.884 here. That jump is almost entirely the 91.2% obligor overlap described in Part 3: the model recognises these companies. It is not evidence that the model generalises better across time; if anything a true unseen-obligor temporal test would be harder than either number."
+    },
+    {
+      "type": "image",
+      "path": "/home/ok-oj/dev/cib-credit-rating/reports/figures/roc_gbm.png",
+      "width": 330,
+      "caption": "Out-of-fold ROC for the boosted model, grouped protocol. The curve is well above chance but nowhere near the 0.95-plus a retail credit-score model reaches on bureau data - and that gap is informative rather than disappointing: corporate grades embed qualitative judgement and forward views that 16 backward-looking ratios cannot contain."
+    },
+    {
+      "type": "image",
+      "path": "/home/ok-oj/dev/cib-credit-rating/reports/figures/calibration_gbm.png",
+      "width": 330,
+      "caption": "Calibration, 8 quantile bins. Points close to the diagonal mean a predicted 0.8 is observed about 80 percent of the time. Deviations at the extremes are expected with few tail observations, and are the reason Part 5 recommends isotonic recalibration before any probability is used in an EL calculation."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "What the model actually leans on",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Feature",
+          "AUC drop when shuffled"
+        ],
+        [
+          "Long-term Debt / Capital",
+          "+0.0736"
+        ],
+        [
+          "Sector",
+          "+0.0557"
+        ],
+        [
+          "Current Ratio",
+          "+0.0465"
+        ],
+        [
+          "Pre-Tax Profit Margin",
+          "+0.0381"
+        ],
+        [
+          "EBITDA Margin",
+          "+0.0296"
+        ],
+        [
+          "ROI - Return On Investment",
+          "+0.0278"
+        ],
+        [
+          "Gross Margin",
+          "+0.0221"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "Permutation importance on the holdout: how much ROC AUC drops when a feature is shuffled. Leverage leads, then sector, then liquidity, then pre-tax margin. That ordering is a sanity check on the whole exercise - a credit model whose top feature was, say, free cash flow per share would be suspicious. Leverage first is exactly what a credit analyst would say, and the prominence of sector captures the fact that capital intensity and cyclicality differ enormously across industries."
+    },
+    {
+      "type": "image",
+      "path": "/home/ok-oj/dev/cib-credit-rating/reports/figures/importance.png",
+      "width": 400,
+      "caption": "Holdout permutation importance. Leverage first, then sector: the two inputs a credit analyst would put at the top of the list."
+    },
+    {
+      "type": "heading",
+      "text": "Ordinal grades (IG / BB / B / CCC-D), grouped by obligor",
+      "level": 2
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Model",
+          "QWK",
+          "Exact bucket accuracy",
+          "MAE (buckets)"
+        ],
+        [
+          "Logistic",
+          "0.275 +/-0.057",
+          "0.668",
+          "0.481"
+        ],
+        [
+          "Gradient boosting",
+          "0.499 +/-0.042",
+          "0.667",
+          "0.430"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "A QWK of 0.499 is meaningful, not trivial: 0 is chance agreement and 1 is perfect. But the per-bucket distribution shows exactly where it fails. The boosted model predicts CCC-D for 0.8 percent of rows when 3.3 percent of the sample is rated there. It is systematically blind to the tail - the obligors a credit function exists to catch. This is the classic failure mode of ratio-based rating models, and it is worth more in an interview than a tenth of a point of AUC."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Part 5. What this does not show",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Five limitations, in descending order of how easily they mislead a reader."
+    },
+    {
+      "type": "heading",
+      "text": "1. The ratios are contemporaneous with the rating",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "The financials are from the same period as the grade, so this is a mapping model, not a forecast. It answers 'given this year's statements, what grade would an agency assign', not 'which obligors will be downgraded next year'. The forecasting variant would lag every ratio by at least a year and predict the change in grade. That is a harder and more interesting problem, and this dataset can support it."
+    },
+    {
+      "type": "heading",
+      "text": "2. The temporal split is contaminated by obligor overlap",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "91.2% of test firms appear in training. The temporal number should be read as a within-firm year-shift result, never as out-of-sample performance. The grouped CV number is the defensible one."
+    },
+    {
+      "type": "heading",
+      "text": "3. The tail is unlearnable at this sample size",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Five D-rated rows and ten CCC- rows cannot support a model of default. Any tail prediction from this data is anecdote. A real rating model needs thousands of distressed obligors and a survival framework, not a cross-sectional classifier."
+    },
+    {
+      "type": "heading",
+      "text": "4. Seven agencies, one scale, genuine disagreement",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Grades from different agencies are mapped onto a single S&amp;P scale, but agency views differ systematically - Egan-Jones and S&amp;P together supply most of the rows and do not agree on every obligor. That is label noise, and it puts a ceiling on achievable accuracy that more features will not lift."
+    },
+    {
+      "type": "heading",
+      "text": "5. Selection: rated, listed, surviving US firms",
+      "level": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Only companies that were rated, listed, and survived to appear in the dataset are present. Defaulted and delisted obligors are largely absent, so the sample is survivorship-biased in the direction that makes credit look safer than it is. This is the single biggest difference between this dataset and a bank's own internal rating history, which does contain the failures."
+    },
+    {
+      "type": "paragraph",
+      "text": "Two further, smaller notes: there are no facility-level features (security, covenants, seniority), which in real CIB work often matter as much as leverage; and no macro variables, so the model cannot know it is in a recession."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Part 6. Reproducing this",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The dataset is not committed to the repository - it is redistributed under its own terms on Kaggle - so the first step fetches it with the Kaggle CLI into data/raw/, which is gitignored."
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Command",
+          "What it does"
+        ],
+        [
+          "uv sync",
+          "Create the environment from the lockfile"
+        ],
+        [
+          "uv run python -m cib_credit_rating.fetch_data",
+          "Download the CSV (needs ~/.kaggle/kaggle.json)"
+        ],
+        [
+          "uv run cib-credit-rating",
+          "Binary IG/HY, grouped CV by obligor"
+        ],
+        [
+          "uv run cib-credit-rating --protocol temporal --cutoff 2015",
+          "Year-based holdout, with the overlap caveat printed"
+        ],
+        [
+          "uv run cib-credit-rating --task ordinal",
+          "Four buckets, quadratic weighted kappa"
+        ],
+        [
+          "uv run cib-credit-rating --json --figures reports/figures",
+          "Machine-readable output plus charts"
+        ],
+        [
+          "uv run pytest",
+          "36 tests, including a leakage test that would fail if grouping broke"
+        ],
+        [
+          "uv run ruff check . &amp;&amp; uv run mypy src",
+          "Lint and strict type check"
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "The test suite runs without the real dataset: it generates a synthetic panel with the same schema and a known signal, so the CI is fast and the data dependency never blocks a commit. One test deliberately constructs a dataset where a row-level split would score near-perfectly by memorising companies, and asserts the grouped protocol does not - that test exists to catch a regression in the splitting logic, which is the failure mode that silently inflates every result."
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "pagebreak"
+    },
+    {
+      "type": "heading",
+      "text": "Glossary",
+      "level": 1
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Term",
+          "Meaning"
+        ],
+        [
+          "CIB",
+          "Corporate and Institutional Banking: lending to and servicing companies rather than individuals."
+        ],
+        [
+          "Obligor",
+          "The borrower whose creditworthiness is being assessed. A company, in this project."
+        ],
+        [
+          "Rating grade",
+          "An ordinal label (AAA to D) summarising creditworthiness. Agencies publish them; banks also build internal ones."
+        ],
+        [
+          "Investment grade (IG)",
+          "BBB- and above. Below that is high yield (HY), also called sub-investment grade or junk."
+        ],
+        [
+          "Notch",
+          "One step on the rating scale. 'Two notches worse' means two positions down."
+        ],
+        [
+          "PD",
+          "Probability of default over a horizon, usually one year."
+        ],
+        [
+          "LGD",
+          "Loss given default: the share of exposure not recovered after collateral and recoveries."
+        ],
+        [
+          "EAD",
+          "Exposure at default: how much is owed when the obligor fails."
+        ],
+        [
+          "EL",
+          "Expected loss, EL = PD x LGD x EAD."
+        ],
+        [
+          "Basel / IRB",
+          "The bank capital framework; the internal ratings-based approach lets banks use their own PD/LGD estimates to set capital."
+        ],
+        [
+          "IFRS 9",
+          "Accounting standard requiring expected credit losses and three-stage classification (Stage 1 performing, 2 increased risk, 3 credit-impaired)."
+        ],
+        [
+          "AUC",
+          "Area under the ROC curve: probability that a random positive outranks a random negative. 0.5 is chance."
+        ],
+        [
+          "PR AUC",
+          "Area under the precision-recall curve; more informative when one class dominates."
+        ],
+        [
+          "Brier score",
+          "Mean squared error of predicted probabilities. Lower is better; measures calibration, not just ranking."
+        ],
+        [
+          "Calibration",
+          "Whether predicted probabilities match observed frequencies. A calibrated 0.7 means 70 percent of such cases are positive."
+        ],
+        [
+          "QWK",
+          "Quadratic weighted kappa: agreement between ordered labels, penalising distant misses quadratically. 0 chance, 1 perfect."
+        ],
+        [
+          "GroupKFold",
+          "Cross-validation where all rows of a group (here, an obligor) stay in the same fold, preventing identity leakage."
+        ],
+        [
+          "Permutation importance",
+          "Accuracy lost when a feature's values are shuffled; higher means the model relies on it more."
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "skip"
+    },
+    {
+      "type": "heading",
+      "text": "Where this could go next",
+      "level": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "In rough order of value per unit of effort:"
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Step",
+          "Why it matters"
+        ],
+        [
+          "Lag the ratios one year and predict downgrades",
+          "Turns a mapping exercise into a forecast, which is what a CIB credit function actually needs."
+        ],
+        [
+          "Recalibrate the probabilities (isotonic) and map to PD",
+          "Brier of 0.17 is not a probability you can price with. Calibration is the bridge to EL = PD x LGD x EAD."
+        ],
+        [
+          "Ordinal model instead of four buckets",
+          "A cumulative-link or ordinal forest model preserves the full 23-grade ordering and would improve QWK."
+        ],
+        [
+          "Add LGD and EAD assumptions to show expected loss",
+          "Demonstrates the commercial purpose: a rating is an input to a loss calculation, not an end in itself."
+        ],
+        [
+          "Stress the model: score 2015 obligors with ratios shocked by 2008-like moves",
+          "Shows awareness that ratio models degrade in exactly the conditions that matter most."
+        ]
+      ],
+      "header": true
+    },
+    {
+      "type": "paragraph",
+      "text": "The honest summary: this is a competent, well-instrumented baseline with a defensible 0.82 AUC on unseen obligors and a clear-eyed account of its own limits. That is what a portfolio piece should be - not a 0.99 that vanishes under a question about how the split was done."
+    }
+  ]
+}

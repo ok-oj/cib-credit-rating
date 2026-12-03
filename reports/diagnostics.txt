@@ -1,0 +1,16 @@
+temporal: 590 train firms, 584 test firms
+  test firms already seen in train: 496/584 = 84.9%
+  test ROWS belonging to seen firms: 91.2%
+
+ordinal GBM prediction distribution (out-of-fold):
+  IG     true 0.653  predicted 0.702
+  BB     true 0.183  predicted 0.156
+  B      true 0.131  predicted 0.135
+  CCC-D  true 0.033  predicted 0.008
+
+actual bucket shares in full sample:
+bucket
+IG       0.653
+BB       0.183
+B        0.131
+CCC-D    0.033
