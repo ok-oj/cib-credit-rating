@@ -11,6 +11,7 @@ from cib_credit_rating.evaluate import (
     evaluate_binary,
     evaluate_ordinal,
     grouped_cv,
+    split_overlap,
     temporal_split,
 )
 from cib_credit_rating.model import build_logistic
@@ -149,3 +150,26 @@ def test_rating_scale_round_trip():
     assert len(RATING_SCALE) == 23
     assert RATING_TO_ORDINAL[RATING_SCALE[0]] == 0
     assert RATING_TO_ORDINAL[RATING_SCALE[-1]] == 22
+
+
+def test_split_overlap_distinguishes_firms_from_rows():
+    """One long history must not make an unseen firm look seen.
+
+    A row-level share of 0.9 here is really 1 seen firm out of 2: conflating
+    the two overstates how much of the test book the model has already met.
+    """
+    train = pd.DataFrame({"Ticker": ["A", "B"]})
+    test = pd.DataFrame({"Ticker": ["A"] * 9 + ["Z"]})
+    overlap = split_overlap(train, test)
+    assert overlap.test_firms == 2
+    assert overlap.firm_seen_share == pytest.approx(0.5)
+    assert overlap.row_seen_share == pytest.approx(0.9)
+
+
+def test_split_overlap_with_no_shared_firms():
+    train = pd.DataFrame({"Ticker": ["A", "B"]})
+    test = pd.DataFrame({"Ticker": ["Y", "Z"]})
+    overlap = split_overlap(train, test)
+    assert overlap.firm_seen_share == 0.0
+    assert overlap.row_seen_share == 0.0
+    assert overlap.train_firms == 2

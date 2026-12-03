@@ -33,6 +33,7 @@ from cib_credit_rating.evaluate import (
     evaluate_binary,
     evaluate_ordinal,
     grouped_cv,
+    split_overlap,
     temporal_split,
 )
 from cib_credit_rating.model import MODEL_BUILDERS
@@ -129,21 +130,16 @@ def _binary_temporal(
                     model, X_te, y_te, args.figures / "importance.png"
                 )
 
-    train_firms = set(train["Ticker"])
-    test_firms = test["Ticker"]
+    overlap = split_overlap(train, test)
     return {
         "split": {
             "n_train": int(len(train)),
             "n_test": int(len(test)),
-            "train_firms": int(train["Ticker"].nunique()),
-            "test_firms": int(test_firms.nunique()),
+            "train_firms": overlap.train_firms,
+            "test_firms": overlap.test_firms,
             # Critical caveat: a temporal split holds out YEARS, not obligors.
-            "test_firm_seen_share": round(
-                float(test_firms.isin(train_firms).mean()), 4
-            ),
-            "test_row_seen_share": round(
-                float(test["Ticker"].isin(train_firms).mean()), 4
-            ),
+            "test_firm_seen_share": round(overlap.firm_seen_share, 4),
+            "test_row_seen_share": round(overlap.row_seen_share, 4),
         },
         "models": out,
     }

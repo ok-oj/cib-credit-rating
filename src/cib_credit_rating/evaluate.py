@@ -137,6 +137,38 @@ def temporal_split(
 
 
 @dataclass(frozen=True)
+class SplitOverlap:
+    """How much of the test set's entity identity was visible in training."""
+
+    train_firms: int
+    test_firms: int
+    firm_seen_share: float
+    row_seen_share: float
+
+
+def split_overlap(
+    train: pd.DataFrame, test: pd.DataFrame, entity: str = "Ticker"
+) -> SplitOverlap:
+    """Measure entity overlap between two splits.
+
+    The two shares are different quantities and must not be conflated: a
+    handful of long histories in the training set can give a high row share
+    while most *firms* in the test set are genuinely new. A temporal split
+    holds out years, so both are usually high - which is exactly why the
+    number has to be reported rather than assumed.
+    """
+    train_ids = set(train[entity].tolist())
+    test_ids = test[entity]
+    unique_test = test_ids.drop_duplicates()
+    return SplitOverlap(
+        train_firms=len(train_ids),
+        test_firms=int(unique_test.size),
+        firm_seen_share=float(unique_test.isin(train_ids).mean()),
+        row_seen_share=float(test_ids.isin(train_ids).mean()),
+    )
+
+
+@dataclass(frozen=True)
 class OrdinalMetrics:
     qwk: float
     exact_accuracy: float

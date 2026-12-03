@@ -24,7 +24,7 @@
     "n_test": 3036,
     "train_firms": 590,
     "test_firms": 584,
-    "test_firm_seen_share": 0.9124,
+    "test_firm_seen_share": 0.8493,
     "test_row_seen_share": 0.9124
   },
   "models": {

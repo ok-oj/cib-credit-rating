@@ -202,7 +202,7 @@
     },
     {
       "type": "paragraph",
-      "text": "The temporal split is the one that looks most convincing and is the easiest to misread. Holding out years does not hold out obligors: 91.2% of test firms already appear in the training years, which is 91.2% of test rows. The model has seen those companies' financial history, just not those particular years. Any temporal score on this dataset is therefore optimistic about true out-of-sample performance, and the CLI prints that number rather than hiding it."
+      "text": "The temporal split is the one that looks most convincing and is the easiest to misread. Holding out years does not hold out obligors: 84.9% of test firms already appear in the training years, which is 91.2% of test rows. The model has seen those companies' financial history, just not those particular years. Any temporal score on this dataset is therefore optimistic about true out-of-sample performance, and the CLI prints that number rather than hiding it."
     },
     {
       "type": "heading",
@@ -341,7 +341,7 @@
     },
     {
       "type": "paragraph",
-      "text": "Train 4,764 rows / 590 firms; test 3,036 rows / 584 firms. The boosted model's AUC rises from 0.816 (grouped) to 0.884 here. That jump is almost entirely the 91.2% obligor overlap described in Part 3: the model recognises these companies. It is not evidence that the model generalises better across time; if anything a true unseen-obligor temporal test would be harder than either number."
+      "text": "Train 4,764 rows / 590 firms; test 3,036 rows / 584 firms. The boosted model's AUC rises from 0.816 (grouped) to 0.884 here. That jump is almost entirely the 84.9% obligor overlap described in Part 3: the model recognises these companies. It is not evidence that the model generalises better across time; if anything a true unseen-obligor temporal test would be harder than either number."
     },
     {
       "type": "image",
@@ -472,7 +472,7 @@
     },
     {
       "type": "paragraph",
-      "text": "91.2% of test firms appear in training. The temporal number should be read as a within-firm year-shift result, never as out-of-sample performance. The grouped CV number is the defensible one."
+      "text": "84.9% of test firms appear in training. The temporal number should be read as a within-firm year-shift result, never as out-of-sample performance. The grouped CV number is the defensible one."
     },
     {
       "type": "heading",
