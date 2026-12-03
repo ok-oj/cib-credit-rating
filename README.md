@@ -1,5 +1,7 @@
 # cib-credit-rating
 
+[![ci](https://github.com/ok-oj/cib-credit-rating/actions/workflows/ci.yml/badge.svg)](https://github.com/ok-oj/cib-credit-rating/actions/workflows/ci.yml)
+
 Grading corporate obligors from financial ratios — a worked **CIB (corporate &
 institutional banking) credit-risk baseline**.
 
